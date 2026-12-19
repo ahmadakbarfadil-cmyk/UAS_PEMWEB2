@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NusaPay — Satu Aplikasi, Beres Semua</title>
+  <meta name="description" content="NusaPay: Aplikasi web SPA simulasi pembayaran tagihan multi-layanan, biaya kuliah/SPP, dan pengisian pulsa/paket data." />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';" />
+
+  <!-- Google Fonts: Sora + DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: { sans: ["DM Sans", "system-ui", "sans-serif"] },
+        },
+      },
+    };
+  </script>
+
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <!-- qrcode.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <a href="#npMain" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-blue-700 focus:text-white focus:rounded-lg">
+    Lewati ke konten utama
+  </a>
+
+  <!-- TOP HORIZONTAL APP NAVBAR (Tanpa Sidebar Kiri) -->
+  <header class="np-header">
+    <div class="np-header-inner">
+      <a href="#home" class="np-logo" data-np-nav="home">
+        <div class="np-logo-mark" aria-hidden="true"><i class="fa-solid fa-paper-plane"></i></div>
+        <div class="leading-none">
+          <span class="block font-heading text-[16px] font-bold tracking-tight">Nusa<span class="text-[var(--primary)]">Pay</span></span>
+          <span class="block text-[10px] text-muted font-medium mt-0.5">Simulasi Pembayaran</span>
+        </div>
+      </a>
+
+      <nav class="np-topnav" aria-label="Navigasi utama">
+        <button type="button" class="np-nav-link active" data-np-nav="home">Beranda</button>
+        <button type="button" class="np-nav-link" data-np-nav="bills">Tagihan</button>
+        <button type="button" class="np-nav-link" data-np-nav="tuition">SPP</button>
+        <button type="button" class="np-nav-link" data-np-nav="pulsa">Pulsa &amp; Data</button>
+        <button type="button" class="np-nav-link" data-np-nav="history">Riwayat</button>
+        <button type="button" class="np-nav-link" data-np-nav="faq">FAQ</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button type="button" data-open-topup class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-subtle border border-line hover:border-[var(--primary)] transition text-xs font-bold cursor-pointer">
+          <i class="fa-solid fa-wallet text-[var(--primary)]" aria-hidden="true"></i>
+          <span id="npTopBalance" class="tabular">Rp4.850.000</span>
+        </button>
+        <button id="npThemeBtn" type="button" class="np-btn np-btn-outline !p-0 w-9 h-9 rounded-full" aria-label="Ganti mode gelap atau terang">
+          <i id="npThemeIcon" class="fa-regular fa-moon text-sm" aria-hidden="true"></i>
+        </button>
+        <button id="npProfileBtn" type="button" class="np-btn np-btn-soft !p-0 sm:!px-3 w-9 sm:w-auto h-9 rounded-full text-xs" aria-label="Profil pengguna">
+          <i class="fa-regular fa-user" aria-hidden="true"></i>
+          <span id="npProfileLabel" class="hidden sm:inline">Akbar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main id="npMain" class="np-main" tabindex="-1">
+    <!-- =================================================================
+         SECTION 1: BERANDA / DASHBOARD (Split 2-Kolom Mobile-First)
+         ================================================================= -->
+    <section id="sec-home" class="np-section active" aria-label="Beranda NusaPay">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Kolom Kiri: Cobalt Wallet + Quick 2x3 Service Grid -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="np-wallet">
+            <div class="relative z-10 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs text-blue-100/90 font-medium">Halo, <strong id="npGreetName">Akhmad Akbar</strong></p>
+                <p class="text-[11px] text-blue-200/80 font-mono mt-0.5">NIM 231011402740 • Simulasi</p>
+              </div>
+              <button id="npToggleBalBtn" type="button" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 transition grid place-items-center text-white cursor-pointer" aria-label="Tampilkan atau sembunyikan saldo">
+                <i id="npToggleBalIcon" class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="relative z-10 mt-5">
+              <p class="text-[11px] uppercase tracking-wider text-blue-100/80 font-semibold">Saldo NusaPay</p>
+              <p id="npDashBalance" class="text-[30px] sm:text-[34px] font-bold tracking-tight leading-tight mt-1">Rp4.850.000</p>
+            </div>
+
+            <div class="relative z-10 grid grid-cols-3 gap-2.5 mt-5">
+              <button type="button" data-open-topup class="np-wallet-action">
+                <i class="fa-solid fa-plus-circle" aria-hidden="true"></i>
+                <span>Top Up</span>
+              </button>
+              <button type="button" data-np-nav="tuition" class="np-wallet-action">
+                <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+                <span>Bayar SPP</span>
+              </button>
+              <button type="button" data-np-nav="history" class="np-wallet-action">
+                <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+                <span>Riwayat</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Grid Layanan 3x2 -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" class="np-service-tile" data-np-bill="pln">
+              <div class="np-service-ico bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"><i class="fa-solid fa-bolt"></i></div>
+              <span class="text-xs font-bold">PLN</span>
+            </button>
+            <button type="button" class="np-service-tile" data-np-bill="pdam">
+              <div class="np-service-ico bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300"><i class="fa-solid fa-droplet"></i></div>
+              <span class="text-xs font-bold">PDAM</span>
+            </button>
+            <button type="button" class="np-service-tile" data-np-bill="internet">
+              <div class="np-service-ico bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"><i class="fa-solid fa-wifi"></i></div>
+              <span class="text-xs font-bold">Internet</span>
+            </button>
+            <button type="button" class="np-service-tile" data-np-bill="seminar">
+              <div class="np-service-ico bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"><i class="fa-solid fa-ticket"></i></div>
+              <span class="text-xs font-bold">Seminar</span>
+            </button>
+            <button type="button" class="np-service-tile" data-np-nav="tuition">
+              <div class="np-service-ico bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300"><i class="fa-solid fa-graduation-cap"></i></div>
+              <span class="text-xs font-bold">SPP</span>
+            </button>
+            <button type="button" class="np-service-tile" data-np-nav="pulsa">
+              <div class="np-service-ico bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300"><i class="fa-solid fa-mobile-screen-button"></i></div>
+              <span class="text-xs font-bold">Pulsa</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Statistik + Promo + 5 Aktivitas Terakhir + Pintasan Uji -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="np-card p-4">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-muted">Total Transaksi</p>
+              <p id="npStatTx" class="text-2xl font-bold mt-1">0</p>
+              <span class="np-badge np-badge-ok mt-1">Tersimpan lokal</span>
+            </div>
+            <div class="np-card p-4">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-muted">Pengeluaran Bulan Ini</p>
+              <p id="npStatSpend" class="text-xl sm:text-2xl font-bold mt-1">Rp0</p>
+              <p id="npStatMonth" class="text-[11px] text-muted mt-1">Desember 2026</p>
+            </div>
+          </div>
+
+          <!-- Sunset Orange Promo Strip -->
+          <div class="np-promo flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="font-heading font-bold text-sm">Gratis Admin Pulsa &amp; Paket Data!</p>
+              <p class="text-xs text-orange-50 mt-0.5">Berlaku untuk seluruh transaksi 6 operator selama periode demo UAS.</p>
+            </div>
+            <button type="button" data-np-nav="pulsa" class="np-btn bg-white text-orange-600 hover:bg-orange-50 !py-2 !px-4 text-xs flex-shrink-0 w-fit">
+              Isi Sekarang <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+
+          <!-- 5 Transaksi Terakhir -->
+          <div class="np-card overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-line">
+              <h2 class="text-sm font-bold">5 Transaksi Terakhir</h2>
+              <button type="button" data-np-nav="history" class="text-xs font-bold text-[var(--primary)] hover:underline cursor-pointer">
+                Lihat semua
+              </button>
+            </div>
+            <div id="npRecentList" class="divide-y divide-[var(--border)]"></div>
+          </div>
+
+          <!-- Pintasan Cepat Uji Dosen -->
+          <div class="np-card p-4">
+            <p class="text-xs font-bold text-muted uppercase tracking-wider mb-2.5">Pintasan Nomor Uji Demo</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="np-chip" data-demo-nim="231011402740">NIM: 231011402740</button>
+              <button type="button" class="np-chip" data-demo-code="986248962486438">Kode UTS: 986248962486438</button>
+              <button type="button" class="np-chip" data-demo-bill="pln:541100220102">PLN Denda: 541100220102</button>
+              <button type="button" class="np-chip" data-demo-bill="seminar:TECH2026NUSA">Seminar: TECH2026NUSA</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         SECTION 2: BAYAR TAGIHAN (Stacked Mobile-First Layout)
+         ================================================================= -->
+    <section id="sec-bills" class="np-section" aria-label="Bayar Tagihan">
+      <div class="max-w-3xl mx-auto space-y-5">
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Bayar Tagihan</h1>
+          <p class="text-xs text-muted mt-0.5">Pilih kategori layanan di bawah lalu masukkan nomor pelanggan</p>
+        </div>
+
+        <!-- Baris 4 Kartu Kategori Horizontal -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="tablist" aria-label="Kategori Tagihan">
+          <button type="button" class="np-option selected flex items-center gap-2.5" role="tab" aria-selected="true" data-np-bill-tab="pln">
+            <i class="fa-solid fa-bolt text-amber-500"></i><span class="font-bold text-sm">PLN</span>
+          </button>
+          <button type="button" class="np-option flex items-center gap-2.5" role="tab" aria-selected="false" data-np-bill-tab="pdam">
+            <i class="fa-solid fa-droplet text-sky-500"></i><span class="font-bold text-sm">PDAM</span>
+          </button>
+          <button type="button" class="np-option flex items-center gap-2.5" role="tab" aria-selected="false" data-np-bill-tab="internet">
+            <i class="fa-solid fa-wifi text-indigo-500"></i><span class="font-bold text-sm">Internet</span>
+          </button>
+          <button type="button" class="np-option flex items-center gap-2.5" role="tab" aria-selected="false" data-np-bill-tab="seminar">
+            <i class="fa-solid fa-ticket text-emerald-500"></i><span class="font-bold text-sm">Seminar</span>
+          </button>
+        </div>
+
+        <!-- Form Cek Tagihan -->
+        <div class="np-card p-5 sm:p-6">
+          <form id="npBillForm" novalidate>
+            <label id="npBillLabel" for="npBillInput" class="np-label">ID Pelanggan / Nomor Meter PLN</label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input id="npBillInput" type="text" class="np-input font-mono flex-1" placeholder="Masukkan 8–12 digit nomor pelanggan" autocomplete="off" />
+              <button type="submit" class="np-btn np-btn-primary sm:px-6">
+                <i class="fa-solid fa-magnifying-glass text-xs"></i> Cek Tagihan
+              </button>
+            </div>
+            <p id="npBillErr" class="np-err" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span></span></p>
+          </form>
+
+          <div class="mt-4 pt-4 border-t border-line">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-muted mb-2">Contoh Nomor Uji (Klik untuk isi)</p>
+            <div id="npBillChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Hasil Preview Tagihan -->
+        <div id="npBillResult"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         SECTION 3: BIAYA KULIAH / SPP (Centered Segmented + Sticky Footer)
+         ================================================================= -->
+    <section id="sec-tuition" class="np-section" aria-label="Biaya Kuliah dan SPP">
+      <div class="max-w-4xl mx-auto space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">Biaya Kuliah / SPP</h1>
+            <p class="text-xs text-muted mt-0.5">Cari cicilan via NIM (12 digit) atau Kode Tagihan spesifik</p>
+          </div>
+          <div class="np-seg w-fit" role="tablist">
+            <button type="button" class="np-seg-btn active" role="tab" aria-selected="true" data-np-spp-mode="nim">Mode NIM</button>
+            <button type="button" class="np-seg-btn" role="tab" aria-selected="false" data-np-spp-mode="code">Kode Tagihan</button>
+          </div>
+        </div>
+
+        <!-- Mode NIM -->
+        <div id="npSppNimPane" class="space-y-4">
+          <div class="np-card p-5">
+            <form id="npNimForm" class="flex flex-col sm:flex-row gap-2.5" novalidate>
+              <div class="flex-1">
+                <label for="npNimInput" class="sr-only">NIM 12 digit</label>
+                <input id="npNimInput" type="text" inputmode="numeric" maxlength="12" class="np-input font-mono" placeholder="Masukkan NIM 12 digit (cth: 231011402740)" />
+                <p id="npNimErr" class="np-err" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span></span></p>
+              </div>
+              <button type="submit" class="np-btn np-btn-primary sm:px-6 h-[44px]">Cari Mahasiswa</button>
+            </form>
+            <div class="mt-3.5 pt-3.5 border-t border-line flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-muted mr-1">NIM Uji:</span>
+              <div id="npNimChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+          <div id="npNimResult"></div>
+        </div>
+
+        <!-- Mode Kode Tagihan -->
+        <div id="npSppCodePane" class="hidden space-y-4">
+          <div class="np-card p-5">
+            <form id="npCodeForm" class="flex flex-col sm:flex-row gap-2.5" novalidate>
+              <div class="flex-1">
+                <label for="npCodeInput" class="sr-only">Kode Tagihan</label>
+                <input id="npCodeInput" type="text" inputmode="numeric" class="np-input font-mono" placeholder="Masukkan kode tagihan (cth: 986248962486438)" />
+                <p id="npCodeErr" class="np-err" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span></span></p>
+              </div>
+              <button type="submit" class="np-btn np-btn-primary sm:px-6 h-[44px]">Cek Kode</button>
+            </form>
+            <div class="mt-3.5 pt-3.5 border-t border-line flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-muted mr-1">Kode Uji:</span>
+              <div id="npCodeChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+          <div id="npCodeResult"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         SECTION 4: ISI PULSA & PAKET DATA (Stacked Mobile-First Flow)
+         ================================================================= -->
+    <section id="sec-pulsa" class="np-section" aria-label="Isi Pulsa dan Paket Data">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Isi Pulsa &amp; Paket Data</h1>
+          <p class="text-xs text-muted mt-0.5">Auto-detect 6 operator Indonesia dari prefix nomor (<span class="font-mono">08xx</span>)</p>
+        </div>
+
+        <!-- Step 1: Nomor HP -->
+        <div class="np-card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <label for="npPhoneInput" class="np-label !mb-0">1. Nomor Handphone Tujuan</label>
+            <span id="npProviderBadge" class="hidden"></span>
+          </div>
+          <div class="relative">
+            <input id="npPhoneInput" type="tel" inputmode="numeric" maxlength="13" class="np-input font-mono font-bold !pr-14" placeholder="081388002740" />
+            <span id="npPhoneLen" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] text-muted tabular">0/13</span>
+          </div>
+          <p id="npPhoneErr" class="np-err" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span></span></p>
+          <div id="npPhoneChips" class="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-line"></div>
+        </div>
+
+        <!-- Step 2: Operator -->
+        <div class="np-card p-5">
+          <p class="np-label mb-2.5">2. Pilih Provider</p>
+          <div id="npProviderGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Step 3: Pulsa / Paket Data -->
+        <div class="np-card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="np-seg" role="tablist">
+              <button type="button" class="np-seg-btn active" role="tab" aria-selected="true" data-np-ptab="pulsa">Pulsa</button>
+              <button type="button" class="np-seg-btn" role="tab" aria-selected="false" data-np-ptab="data">Paket Data</button>
+            </div>
+            <span id="npActiveProvLabel" class="text-xs font-semibold text-muted">Telkomsel</span>
+          </div>
+
+          <div id="npPulsaPane">
+            <div id="npNominalGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-3.5"></div>
+            <div class="flex gap-2">
+              <input id="npCustomPulsa" type="number" min="5000" max="1000000" step="1000" class="np-input font-mono" placeholder="Nominal custom (Rp5.000–1.000.000)" />
+              <button id="npApplyCustomBtn" type="button" class="np-btn np-btn-soft">Pakai</button>
+            </div>
+          </div>
+
+          <div id="npDataPane" class="hidden">
+            <div id="npPackageGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Step 4: Bar Ringkasan Pesanan -->
+        <div class="np-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-2 border-[var(--primary)]">
+          <div>
+            <p class="text-xs text-muted"><span id="npOrderProv">Telkomsel</span> • <span id="npOrderPhone" class="font-mono font-bold">-</span></p>
+            <p id="npOrderItem" class="font-bold text-sm mt-0.5">-</p>
+            <p class="text-xl font-bold text-[var(--primary)] mt-1" id="npOrderTotal">Rp0 <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">• Admin Gratis</span></p>
+          </div>
+          <button id="npPulsaPayBtn" type="button" class="np-btn np-btn-accent sm:px-6 !py-3">
+            Lanjut Bayar <i class="fa-solid fa-arrow-right text-xs"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         SECTION 5: RIWAYAT TRANSAKSI (Doughnut Chart.js!)
+         ================================================================= -->
+    <section id="sec-history" class="np-section" aria-label="Riwayat Transaksi">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">Riwayat Transaksi</h1>
+            <p class="text-xs text-muted mt-0.5">Arsip lokal persisten di browser (localStorage)</p>
+          </div>
+          <button id="npClearHistBtn" type="button" class="np-btn np-btn-outline text-[var(--err-ink)] !border-[var(--err-bg)] hover:!bg-[var(--err-bg)]">
+            <i class="fa-regular fa-trash-can text-xs"></i> Clear History
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-5 np-card p-5">
+            <h2 class="text-sm font-bold mb-3">Distribusi Pengeluaran</h2>
+            <div class="relative h-[220px] flex items-center justify-center">
+              <canvas id="npDoughnutChart" aria-label="Grafik donat pengeluaran per kategori"></canvas>
+            </div>
+          </div>
+          <div class="md:col-span-7 np-card p-5 flex flex-col justify-center gap-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-4 rounded-xl bg-subtle border border-line">
+                <p class="text-[11px] font-bold uppercase text-muted">Jumlah Transaksi</p>
+                <p id="npHistCount" class="text-2xl font-bold mt-1 tabular">0</p>
+              </div>
+              <div class="p-4 rounded-xl bg-subtle border border-line">
+                <p class="text-[11px] font-bold uppercase text-muted">Total Pengeluaran</p>
+                <p id="npHistSum" class="text-xl font-bold text-[var(--primary)] mt-1 tabular">Rp0</p>
+              </div>
+            </div>
+            <div class="p-4 rounded-xl bg-subtle border border-line">
+              <p class="text-[11px] font-bold uppercase text-muted">Kategori Terbesar</p>
+              <p id="npHistTop" class="text-sm font-bold mt-1">-</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="np-card overflow-hidden">
+          <div class="p-4 border-b border-line flex flex-col sm:flex-row gap-2.5">
+            <input id="npHistSearch" type="search" class="np-input flex-1 !py-2" placeholder="Cari ID, nama, nomor, atau layanan..." />
+            <select id="npHistCat" class="np-select sm:w-44 !py-2">
+              <option value="all">Semua Kategori</option>
+              <option value="PLN">PLN</option>
+              <option value="PDAM">PDAM</option>
+              <option value="Internet">Internet</option>
+              <option value="Seminar">Seminar</option>
+              <option value="SPP">SPP</option>
+              <option value="Pulsa & Data">Pulsa &amp; Data</option>
+            </select>
+            <select id="npHistStatus" class="np-select sm:w-36 !py-2">
+              <option value="all">Semua Status</option>
+              <option value="Berhasil">Berhasil</option>
+            </select>
+          </div>
+          <div class="np-table-wrap">
+            <table class="np-table">
+              <thead>
+                <tr>
+                  <th>ID &amp; Waktu</th>
+                  <th>Kategori</th>
+                  <th>Detail</th>
+                  <th>Metode</th>
+                  <th class="text-right">Total</th>
+                  <th>Status</th>
+                  <th class="text-center">Struk</th>
+                </tr>
+              </thead>
+              <tbody id="npHistBody"></tbody>
+            </table>
+          </div>
+          <div id="npHistEmpty" class="hidden py-12 px-6 text-center">
+            <i class="fa-regular fa-folder-open text-3xl text-muted mb-2"></i>
+            <p class="font-bold text-sm">Belum Ada Riwayat</p>
+            <p class="text-xs text-muted mt-1">Transaksi yang Anda lakukan akan muncul di sini.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         SECTION 6: BANTUAN & FAQ
+         ================================================================= -->
+    <section id="sec-faq" class="np-section" aria-label="Bantuan dan FAQ">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Bantuan &amp; FAQ</h1>
+          <p class="text-xs text-muted mt-0.5">Pertanyaan umum seputar simulasi NusaPay</p>
+        </div>
+        <div id="npFaqList" class="space-y-2.5"></div>
+        <div class="np-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="font-bold text-sm">Reset Data Simulasi</p>
+            <p class="text-xs text-muted">Kembalikan saldo, status lunas &amp; riwayat ke kondisi awal.</p>
+          </div>
+          <button id="npResetBtn" type="button" class="np-btn np-btn-outline flex-shrink-0">
+            <i class="fa-solid fa-rotate-left text-xs"></i> Reset Demo
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION DOCK -->
+  <nav class="np-bottom-nav" aria-label="Navigasi bawah mobile">
+    <button type="button" class="np-bottom-btn active" data-np-nav="home"><i class="fa-solid fa-house"></i><span>Beranda</span></button>
+    <button type="button" class="np-bottom-btn" data-np-nav="bills"><i class="fa-solid fa-file-invoice"></i><span>Tagihan</span></button>
+    <button type="button" class="np-bottom-btn" data-np-nav="tuition"><i class="fa-solid fa-graduation-cap"></i><span>SPP</span></button>
+    <button type="button" class="np-bottom-btn" data-np-nav="pulsa"><i class="fa-solid fa-mobile-screen-button"></i><span>Pulsa</span></button>
+    <button type="button" class="np-bottom-btn" data-np-nav="history"><i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span></button>
+  </nav>
+
+  <!-- MODAL CHECKOUT -->
+  <div id="npCheckoutModal" class="np-modal" role="dialog" aria-modal="true" aria-labelledby="npCheckoutHeading">
+    <div class="np-dialog np-dialog-lg">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-line">
+        <h2 id="npCheckoutHeading" class="text-base font-bold">Pilih Metode Pembayaran</h2>
+        <button type="button" class="np-btn-ghost p-1.5 rounded-lg" data-np-close="npCheckoutModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="p-4 rounded-xl bg-subtle border border-line flex flex-wrap justify-between gap-2">
+          <div>
+            <span id="npCoCat" class="np-badge np-badge-info mb-1">PLN</span>
+            <p id="npCoTitle" class="font-bold text-sm">-</p>
+            <p id="npCoSub" class="text-xs text-muted">-</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] text-muted">Total Akhir</p>
+            <p id="npCheckoutTotal" class="text-xl font-bold text-[var(--primary)]">Rp0</p>
+          </div>
+        </div>
+        <div id="npCoBreakdown" class="text-xs text-sub space-y-1"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" class="np-option" data-np-method="va">
+            <p class="font-bold text-sm"><i class="fa-solid fa-building-columns text-[var(--primary)] mr-1.5"></i>Virtual Account</p>
+            <p class="text-[11px] text-muted mt-0.5">BCA, BNI, Mandiri, BRI</p>
+          </button>
+          <button type="button" class="np-option" data-np-method="qris">
+            <p class="font-bold text-sm"><i class="fa-solid fa-qrcode text-[var(--primary)] mr-1.5"></i>QRIS</p>
+            <p class="text-[11px] text-muted mt-0.5">Timer 5 menit</p>
+          </button>
+          <button type="button" class="np-option" data-np-method="teller">
+            <p class="font-bold text-sm"><i class="fa-solid fa-store text-[var(--primary)] mr-1.5"></i>Teller / Kasir</p>
+            <p class="text-[11px] text-muted mt-0.5">Kode bayar unik</p>
+          </button>
+        </div>
+        <p id="npMethodErr" class="np-err" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span>Pilih salah satu metode pembayaran terlebih dahulu.</span></p>
+        <div id="npMethodDetail"></div>
+
+        <div class="flex flex-wrap justify-between gap-2 text-xs px-3.5 py-2.5 rounded-lg bg-subtle border border-line">
+          <span>Saldo: <strong id="npCoBal" class="font-mono">Rp0</strong></span>
+          <span id="npCoBalWarn" class="hidden text-[var(--err-ink)] font-bold">Saldo tidak mencukupi!</span>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line bg-subtle rounded-b-[20px]">
+        <button type="button" class="np-btn np-btn-outline" data-np-close="npCheckoutModal">Batal</button>
+        <button id="npConfirmPayBtn" type="button" class="np-btn np-btn-primary">Bayar Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL STRUK / RECEIPT -->
+  <div id="npReceiptModal" class="np-modal" role="dialog" aria-modal="true" aria-labelledby="npReceiptHeading">
+    <div class="np-dialog overflow-hidden">
+      <div class="h-1.5 bg-gradient-to-r from-blue-700 via-blue-500 to-orange-500 no-print"></div>
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-line no-print">
+        <h2 id="npReceiptHeading" class="text-sm font-bold">Bukti Pembayaran</h2>
+        <button type="button" class="np-btn-ghost p-1.5 rounded-lg" data-np-close="npReceiptModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="npPrintArea" class="p-6">
+        <div class="text-center pb-4 border-b border-line">
+          <div class="w-12 h-12 rounded-full bg-[var(--ok-bg)] text-[var(--ok-ink)] grid place-items-center text-xl mx-auto mb-2.5">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <p class="text-[11px] font-bold uppercase tracking-widest text-[var(--primary)]">NusaPay • Struk Resmi</p>
+          <h3 class="text-lg font-bold mt-0.5">Pembayaran Berhasil</h3>
+          <span class="np-badge np-badge-ok mt-1.5">Berhasil</span>
+        </div>
+        <div id="npReceiptBody" class="mt-4 space-y-2 text-[13px]"></div>
+        <p class="mt-4 text-[11px] text-muted text-center">Simulasi pembayaran NusaPay (Akhmad Akbar — 231011402740).</p>
+      </div>
+      <div class="grid grid-cols-3 gap-2 px-5 py-3.5 border-t border-line bg-subtle rounded-b-[20px] no-print">
+        <button id="npPrintBtn" type="button" class="np-btn np-btn-outline !px-2 text-xs"><i class="fa-solid fa-print"></i> Cetak</button>
+        <button id="npPdfBtn" type="button" class="np-btn np-btn-primary !px-2 text-xs"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+        <button type="button" class="np-btn np-btn-soft !px-2 text-xs" data-np-close="npReceiptModal">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TOP UP -->
+  <div id="npTopupModal" class="np-modal" role="dialog" aria-modal="true" aria-labelledby="npTopupHeading">
+    <div class="np-dialog np-dialog-sm">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-line">
+        <h2 id="npTopupHeading" class="text-sm font-bold">Top Up Saldo Simulasi</h2>
+        <button type="button" class="np-btn-ghost p-1.5 rounded-lg" data-np-close="npTopupModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="p-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="np-btn np-btn-outline" data-np-topup="100000">+ Rp100.000</button>
+          <button type="button" class="np-btn np-btn-outline" data-np-topup="250000">+ Rp250.000</button>
+          <button type="button" class="np-btn np-btn-outline" data-np-topup="500000">+ Rp500.000</button>
+          <button type="button" class="np-btn np-btn-outline" data-np-topup="1000000">+ Rp1.000.000</button>
+        </div>
+        <form id="npCustomTopupForm" class="pt-3 border-t border-line" novalidate>
+          <label for="npCustomTopupInput" class="np-label">Nominal Custom (min. Rp10.000)</label>
+          <div class="flex gap-2">
+            <input id="npCustomTopupInput" type="number" min="10000" step="10000" class="np-input font-mono" placeholder="Misal: 1500000" />
+            <button type="submit" class="np-btn np-btn-primary">Isi</button>
+          </div>
+          <p id="npTopupErr" class="np-err" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span></span></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI CLEAR HISTORY -->
+  <div id="npClearModal" class="np-modal" role="dialog" aria-modal="true" aria-labelledby="npClearHeading">
+    <div class="np-dialog np-dialog-sm p-6 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-[var(--err-bg)] text-[var(--err-ink)] grid place-items-center text-xl mx-auto mb-3">
+        <i class="fa-regular fa-trash-can"></i>
+      </div>
+      <h2 id="npClearHeading" class="text-base font-bold">Hapus Semua Riwayat?</h2>
+      <p class="text-xs text-muted mt-1.5">Seluruh catatan transaksi di <code>localStorage</code> akan dihapus. Status lunas tagihan tetap aman.</p>
+      <div class="flex gap-2 mt-5">
+        <button type="button" class="np-btn np-btn-outline flex-1" data-np-close="npClearModal">Batal</button>
+        <button id="npConfirmClearBtn" type="button" class="np-btn np-btn-danger flex-1">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PROFIL -->
+  <div id="npProfileModal" class="np-modal" role="dialog" aria-modal="true" aria-labelledby="npProfileHeading">
+    <div class="np-dialog np-dialog-sm">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-line">
+        <h2 id="npProfileHeading" class="text-sm font-bold">Profil Pengguna</h2>
+        <button type="button" class="np-btn-ghost p-1.5 rounded-lg" data-np-close="npProfileModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div id="npProfileBody" class="p-5"></div>
+    </div>
+  </div>
+
+  <!-- LOADING OVERLAY -->
+  <div id="npLoading" class="np-modal !z-[80]" aria-live="polite" aria-busy="true">
+    <div class="np-card px-7 py-6 flex flex-col items-center gap-3 text-center">
+      <div class="np-spinner" aria-hidden="true"></div>
+      <p id="npLoadingText" class="text-sm font-bold">Memproses...</p>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastHost" class="np-toast-host" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- JS Modules -->
+  <script src="js/data.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
